@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "plainontology"
-version = "0.2.2"
+version = "0.2.3"
 description = "Write down the ontology and semantic layer a system already has as one plain text file: editable, diffable, exportable to OWL/SKOS and LinkML, and served to AI agents over MCP."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -37,8 +37,13 @@ plainontology = "plainontology.cli:main"
 plainonto = "plainontology.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/cfuracao-academic/plainontology"
+Homepage = "https://cfuracao-academic.github.io/plainontology/"
+Documentation = "https://cfuracao-academic.github.io/plainontology/"
+Source = "https://github.com/cfuracao-academic/plainontology"
+Changelog = "https://cfuracao-academic.github.io/plainontology/changelog/"
 Issues = "https://github.com/cfuracao-academic/plainontology/issues"
+"Try in the browser" = "https://huggingface.co/spaces/Chrisfuracao/plainontology"
+DOI = "https://doi.org/10.5281/zenodo.24562420"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/plainontology"]

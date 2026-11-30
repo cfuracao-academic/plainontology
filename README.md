@@ -54,7 +54,7 @@ Lines tagged `[auto]` come from the sources and are refreshed. **Every other lin
 
 The core has no dependencies beyond the Python standard library. Extras: `mcp` for the MCP server, `postgres` and `mysql` for those databases, `openapi` for YAML OpenAPI files, `all` for everything.
 
-**Documentation:** [tutorial, sources, CI, agents and the file format](docs/index.md) (also built as a site with `mkdocs serve`).
+**Documentation:** [cfuracao-academic.github.io/plainontology](https://cfuracao-academic.github.io/plainontology/): tutorial, sources, CI, agents and the file format (the same pages are in [docs/](docs/index.md)).
 
 ## Quick start
 

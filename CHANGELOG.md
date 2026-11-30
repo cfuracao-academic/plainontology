@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.3 (30 November 2026)
+
+- PyPI page links the documentation site, changelog, source, the in-browser demo and the DOI
+- Documentation site: link previews (Open Graph and X cards with a social card image), structured data for search engines (schema.org SoftwareSourceCode), and an IndexNow key so Bing and others are told about new pages
+- README links the documentation site
+- No code changes
+
 ## 0.2.2 (30 November 2026)
 
 - MCP tools describe themselves fully for agents and directories: every parameter has a description, every tool a title and read-only or write hints, and the descriptions say how search matches and ranks (up to 10 results), what describe_concept returns for an unknown name, what validate_record reports, and that drift never writes (a person applies changes with `plainonto refresh`)

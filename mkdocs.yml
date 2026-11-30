@@ -8,6 +8,7 @@ copyright: MIT licence. Cite with DOI 10.5281/zenodo.24562420.
 
 theme:
   name: material
+  custom_dir: overrides
   features:
     - content.code.copy
     - navigation.sections
@@ -24,6 +25,10 @@ theme:
       toggle:
         icon: material/weather-sunny
         name: Light mode
+
+extra:
+  # Google Search Console ownership token (HTML tag method); empty until verified.
+  google_site_verification: ""
 
 exclude_docs: |
   demo/
