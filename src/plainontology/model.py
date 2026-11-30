@@ -232,6 +232,8 @@ class Statement:
         desc = f" {quote(self.value)}" if self.value else ""
         if self.kind == "is_a":
             return f"is_a {self.name}"
+        if self.kind == "mixin":
+            return "mixin"
         if self.kind == "has":
             return f"has {self.name} : {self.target}{flags}{desc}"
         if self.kind == "rel":

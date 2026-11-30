@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.4 (1 December 2026)
+
+Changes suggested by a LinkML maintainer in [linkml/linkml discussion 4299](https://github.com/linkml/linkml/discussions/4299).
+
+**Format 0.3** (every 0.2 file is still valid and means the same)
+- New `mixin` line on a concept: it is a LinkML mixin, whatever order other concepts list their parents in. Before, the export guessed mixins from how parents were used, so adding one `is_a` could turn a mixin into a plain class and other classes' mixins into comments (#3)
+- `plainonto check` points parents that are only guessed to be mixins to the new line
+
+**LinkML export**
+- The schema says `in_language: en`, the language of untagged titles and descriptions (#1)
+- `length` bounds are kept as `min_length` and `max_length` annotations next to the pattern, ready for LinkML's planned length slots (#2)
+
 ## 0.2.3 (30 November 2026)
 
 - PyPI page links the documentation site, changelog, source, the in-browser demo and the DOI

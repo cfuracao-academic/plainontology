@@ -8,12 +8,12 @@
     "source": "github"
   },
   "websiteUrl": "https://cfuracao-academic.github.io/plainontology/",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "plainontology",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "runtimeHint": "uvx",
       "runtimeArguments": [
         {

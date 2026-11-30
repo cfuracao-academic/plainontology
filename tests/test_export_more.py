@@ -5,8 +5,9 @@ import rdflib
 import yaml
 from rdflib.namespace import OWL, SKOS
 
+from plainontology.check import check
 from plainontology.export import to_linkml, to_shacl, to_turtle
-from plainontology.textformat import loads
+from plainontology.textformat import dumps, loads
 
 BASE = "https://example.org/lib#"
 ONTO = loads(f"""\
@@ -84,3 +85,56 @@ def test_linkml_mixins_unique_keys_and_rules():
     assert book["attributes"]["isbn"]["pattern"] == "^.{13,13}$" and book["attributes"]["isbn"]["title"] == "ISBN"
     assert book["structured_aliases"] == [{"literal_form": "Livre", "in_language": "fr"}]
     assert doc["classes"]["Work"]["annotations"] == {"label_fr": "Œuvre"}
+
+
+def test_linkml_language_and_length_annotations():
+    """Issues #1 and #2: the schema states its language; length bounds survive next to the pattern."""
+    doc = yaml.safe_load(to_linkml(ONTO, "lib"))
+    assert doc["in_language"] == "en"
+    isbn = doc["classes"]["Book"]["attributes"]["isbn"]
+    assert isbn["annotations"] == {"min_length": 13, "max_length": 13}
+    only_max = yaml.safe_load(to_linkml(loads("concept A\n  has code : text\n    length ..8\n"), "a"))
+    assert only_max["classes"]["A"]["attributes"]["code"]["annotations"] == {"max_length": 8}
+
+
+LIBRARY = """\
+concept Work
+concept Lendable{mixin}
+concept Book
+  is_a Work
+  is_a Lendable
+concept Ebook
+  is_a Lendable
+  is_a Work
+"""
+
+
+def test_linkml_inferred_mixin_flips_without_a_mixin_line():
+    """The 0.2 rule (kept for files without mixin lines): Ebook's first parent turns Lendable into a class."""
+    doc = yaml.safe_load(to_linkml(loads(LIBRARY.format(mixin="")), "lib"))
+    assert "mixin" not in doc["classes"]["Lendable"]
+    assert "mixins" not in doc["classes"]["Book"] and doc["classes"]["Book"]["comments"] == ["also a kind of Lendable"]
+    hint = check(loads("concept Work\nconcept Lendable\nconcept Book\n  is_a Work\n  is_a Lendable\n"))
+    assert [(i.level, i.concept) for i in hint] == [("info", "Lendable")] and "'mixin' line" in hint[0].message
+
+
+def test_linkml_explicit_mixin_is_stable():
+    """Issue #3: with a mixin line the export follows the file, whatever order the parents come in."""
+    onto = loads(LIBRARY.format(mixin="\n  mixin"))
+    doc = yaml.safe_load(to_linkml(onto, "lib"))
+    assert doc["classes"]["Lendable"]["mixin"] is True
+    for name in ("Book", "Ebook"):
+        assert doc["classes"][name]["is_a"] == "Work" and doc["classes"][name]["mixins"] == ["Lendable"]
+    assert check(onto) == []
+    # A mixin with a plain parent: LinkML's is_a joins only two mixins, so the plain parent is a comment.
+    mixed = yaml.safe_load(to_linkml(loads("concept Thing\nconcept Tagged\n  mixin\n  is_a Thing\n"), "m"))
+    tagged = mixed["classes"]["Tagged"]
+    assert "is_a" not in tagged and tagged["comments"] == ["also a kind of Thing"]
+
+
+def test_mixin_line_round_trips_and_proposals_do_not_count():
+    text = "concept Lendable\n  mixin\n\nconcept Draft\n  mixin [proposed: agent]\n"
+    onto = loads(text)
+    assert dumps(onto).endswith(text) and [s.kind for s in onto.concepts["Lendable"].statements] == ["mixin"]
+    doc = yaml.safe_load(to_linkml(onto, "x"))
+    assert doc["classes"]["Lendable"]["mixin"] is True and "mixin" not in doc["classes"]["Draft"]

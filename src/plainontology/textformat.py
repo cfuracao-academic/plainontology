@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .model import CHILD_KINDS, FLAGS, RULE_KINDS, Concept, Ontology, Statement, Tag, unquote
 
-FORMAT_VERSION = "0.2"
+FORMAT_VERSION = "0.3"
 
 DEFAULT_HEADER = [
     f" PlainOntology file, format {FORMAT_VERSION}",
@@ -29,6 +29,7 @@ _TAG_RE = re.compile(r"\s+\[(auto|proposed)(?::\s*([^\]]*?))?\s*\]\s*$")
 _HAS_RE = re.compile(rf"^has\s+({_NAME})\s*:\s*{_TYPE}{_FLAGS}(?:\s+{_QSTR})?$")
 _REL_RE = re.compile(rf"^({_NAME})\s*->\s*({_NAME}){_FLAGS}(?:\s+{_QSTR})?$")
 _ISA_RE = re.compile(rf"^is_a\s+({_NAME})$")
+_MIXIN_RE = re.compile(r"^mixin$")
 _SAMEAS_RE = re.compile(r"^same_as\s+(\S+)$")
 _TEXT_RE = re.compile(rf"^(label|definition|synonym|note)\s+{_QSTR}{_LANG}$")
 _UNIQUE_RE = re.compile(rf"^unique\s*\(\s*({_NAME}(?:\s*,\s*{_NAME})*)\s*\)$")
@@ -75,6 +76,8 @@ def _parse(stripped: str) -> Statement:
         return Statement("has", name=m[1], target=m[2], flags=_flags(m[3]), value=unquote(m[4] or ""), tag=tag)
     if m := _ISA_RE.match(body):
         return Statement("is_a", name=m[1], tag=tag)
+    if _MIXIN_RE.match(body):
+        return Statement("mixin", tag=tag)
     if m := _TEXT_RE.match(body):
         return Statement(m[1], value=unquote(m[2]), lang=m[3] or "", tag=tag)
     if m := _SAMEAS_RE.match(body):
@@ -100,7 +103,7 @@ def _parse(stripped: str) -> Statement:
     if m := _REL_RE.match(body):
         return Statement("rel", name=m[1], target=m[2], flags=_flags(m[3]), value=unquote(m[4] or ""), tag=tag)
     raise ValueError(
-        "not a statement; expected has NAME : TYPE, NAME -> CONCEPT, is_a, unique (...), "
+        "not a statement; expected has NAME : TYPE, NAME -> CONCEPT, is_a, mixin, unique (...), "
         "label, definition, synonym, same_as, note, or under a property: min, max, length, pattern, format"
     )
 

@@ -224,6 +224,7 @@ concept NAME [auto: where it came from]
     min N                  (also max N, length LOW..HIGH, pattern "regex", format email)
   PROPERTY -> CONCEPT [FLAGS] ["description"]
   is_a CONCEPT
+  mixin                      (a set of properties other concepts add; LinkML mixin)
   unique (PROPERTY, PROPERTY)
   label "..."@fr           (also definition, synonym, note; language tag optional)
   same_as prefix:Term

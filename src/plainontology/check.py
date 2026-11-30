@@ -138,7 +138,30 @@ def check(onto: Ontology) -> list[Issue]:
                 issues.append(Issue("info", c.name, f"proposed line waiting for review: {s.render()}"))
         if c.tag is not None and c.tag.kind == "proposed":
             issues.append(Issue("info", c.name, "proposed concept waiting for review"))
+    issues += _mixin_hints(onto)
     return issues
+
+
+def _mixin_hints(onto: Ontology) -> list[Issue]:
+    """Without mixin lines, the LinkML export guesses mixins from how parents are
+    used, so one new is_a can change the guess. Point to the explicit line."""
+    if any(c.all("mixin") for c in onto.concepts.values()):
+        return []
+    first: set[str] = set()
+    later: set[str] = set()
+    for c in onto.concepts.values():
+        parents = [s.name for s in c.all("is_a") if s.name in onto.concepts]
+        first.update(parents[:1])
+        later.update(parents[1:])
+    return [
+        Issue(
+            "info",
+            name,
+            "exported to LinkML as a mixin only because no concept has it as a first parent; "
+            "add a 'mixin' line to it so this does not change when that does",
+        )
+        for name in sorted(later - first)
+    ]
 
 
 # --- record validation ------------------------------------------------------

@@ -1,10 +1,10 @@
-# PlainOntology file format, version 0.2
+# PlainOntology file format, version 0.3
 
-A PlainOntology file is UTF-8 plain text, one statement per line. Files conventionally end in `.onto`. Version 0.2 adds lines under properties, language tags, `unique (...)` and validation rules; every 0.1 file is a valid 0.2 file.
+A PlainOntology file is UTF-8 plain text, one statement per line. Files conventionally end in `.onto`. Version 0.2 added lines under properties, language tags, `unique (...)` and validation rules. Version 0.3 adds the `mixin` line. Every 0.1 and 0.2 file is a valid 0.3 file and means the same.
 
 ## Versioning
 
-* The format has its own version, written in the header comment that `plainonto init` creates (`# PlainOntology file, format 0.2`). It changes only when the grammar or the refresh rules change, not with every release of the tool.
+* The format has its own version, written in the header comment that `plainonto init` creates (`# PlainOntology file, format 0.3`). It changes only when the grammar or the refresh rules change, not with every release of the tool.
 * **Within 0.x, format versions only add.** A new version may add statements, rules, flags or types; it does not remove or change the meaning of existing ones. Every file written for an older format stays valid and means the same.
 * An older PlainOntology that meets newer syntax stops with the line number, rather than guessing.
 * **1.0 freezes the grammar.** After 1.0, changes that would make an existing file invalid or change its meaning need a new major version and a migration command.
@@ -53,6 +53,7 @@ concept NAME [TAG]
 | `has NAME : TYPE [FLAGS] ["description"]` | an attribute with a datatype | structure |
 | `NAME -> CONCEPT [FLAGS] ["description"]` | a relation to another concept (or a `prefix:Term`) | structure |
 | `is_a CONCEPT` | subclass of (a concept may have several) | structure |
+| `mixin` | this concept is a mixin: a set of properties other concepts add to themselves (since 0.3) | structure |
 | `unique (a, b)` | these properties together identify one record | structure |
 | `label "text"[@lang]` | preferred human name | meaning |
 | `definition "text"[@lang]` | what the concept is | meaning |
@@ -105,6 +106,7 @@ Merge matches lines by key, one line per key per concept (or per property, for l
 | `label`, `definition` | the statement kind and language |
 | `synonym`, `note` | the text and language |
 | `is_a`, `same_as` | the target |
+| `mixin` | the statement kind (one per concept) |
 | `unique (...)` | the set of properties, in any order |
 | `min`, `max`, `length`, `format` | the rule kind (one each per property) |
 | `pattern` | the regex (several per property) |
@@ -144,4 +146,4 @@ When `plainonto refresh` re-extracts the sources:
 
 **SHACL:** one `sh:NodeShape` per concept targeting its class, with `sh:datatype` or `sh:class`, `sh:minCount`/`sh:maxCount` from `required`, `key` and `many`, `sh:in` for enums, and `sh:minInclusive`, `sh:maxInclusive`, `sh:minLength`, `sh:maxLength`, `sh:pattern` from the rules (formats `email`, `uri`, `uuid` become patterns).
 
-**LinkML:** each concept is a class with `attributes`; `key` maps to `identifier`, `many` to `multivalued`, `unique` and `unique (...)` to `unique_keys`, enums to LinkML enums, rules to `minimum_value`, `maximum_value` and `pattern`, `same_as` to `exact_mappings`, synonyms to `aliases` (`structured_aliases` with a language). The first `is_a` is `is_a`; further parents become `mixins`. Labels and definitions in other languages go to `annotations`.
+**LinkML:** each concept is a class with `attributes`; `key` maps to `identifier`, `many` to `multivalued`, `unique` and `unique (...)` to `unique_keys`, enums to LinkML enums, rules to `minimum_value`, `maximum_value` and `pattern`, `same_as` to `exact_mappings`, synonyms to `aliases` (`structured_aliases` with a language). Concepts with a `mixin` line are LinkML mixins (`mixin: true`). For each class, the first parent of the same kind (a mixin for a mixin, a plain class for a plain class) is `is_a`, mixin parents are `mixins`, and any other parent becomes a comment, because LinkML's `is_a` joins only two mixins or two plain classes. A file without any `mixin` line keeps the 0.2 rule: the first `is_a` is `is_a`, and a parent that is never anyone's first parent is a mixin; `plainonto check` points such parents to the `mixin` line, so the export cannot change when another concept's parents do. The schema says `in_language: en` (untagged text is English); labels and definitions in other languages go to `annotations`. `length` bounds become a `pattern` and are also kept as `min_length` and `max_length` annotations, as LinkML has no length slot yet.
