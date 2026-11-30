@@ -11,9 +11,11 @@ from __future__ import annotations
 import re
 import unicodedata
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 from mcp.server.mcpserver import MCPServer
+from mcp.types import ToolAnnotations
+from pydantic import Field
 
 from . import __version__
 from .api import compare
@@ -27,6 +29,56 @@ INSTRUCTIONS = (
     "Use list_concepts and search to find the right concept, describe_concept before writing "
     "structured data, and validate_record to check a record you produced against the ontology."
 )
+
+
+# Every tool except propose only reads; the file is re-read on each call.
+READS_FILE = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
+READS_SOURCES = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True)
+WRITES_PROPOSAL = ToolAnnotations(
+    read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+)
+
+ConceptName = Annotated[
+    str,
+    Field(
+        description=(
+            "Exact concept name as listed by list_concepts, for example 'Book' (case is ignored). Labels and "
+            "synonyms are not accepted here; use search to find the name from one of those."
+        )
+    ),
+]
+SearchQuery = Annotated[
+    str,
+    Field(
+        description=(
+            "One or more words, for example 'checkout' or 'personal data'. Case is ignored; each word is matched "
+            "as a substring."
+        )
+    ),
+]
+JsonRecord = Annotated[
+    dict[str, Any],
+    Field(description=("The JSON object to check, for example structured output you are about to act on.")),
+]
+ProposalTarget = Annotated[
+    str,
+    Field(
+        description=(
+            "Concept name, or 'Concept.property' to propose a line under a property. A new concept name creates a "
+            "[proposed] concept."
+        )
+    ),
+]
+ProposalLine = Annotated[
+    str,
+    Field(
+        description=(
+            "One line of the file format without its indentation, for example 'synonym \"Checkout\"' or "
+            "'has isbn : text unique'."
+        )
+    ),
+]
+ProposalReason = Annotated[str, Field(description="Short note on why, stored in the [proposed] tag.")]
 
 
 def _incoming(onto: Ontology, name: str) -> list[str]:
@@ -73,18 +125,25 @@ def build_server(path: Path, allow_proposals: bool = False) -> MCPServer:
     path = within_root(Path(path))  # with PLAINONTO_SOURCE_ROOT set, the file must be inside it
     server = MCPServer(name="plainontology", version=__version__, instructions=INSTRUCTIONS)
 
-    @server.tool()
+    @server.tool(title="List concepts", annotations=READS_FILE)
     def list_concepts() -> str:
-        """List every concept in the ontology with its one-line definition."""
+        """List every concept in the ontology, one per line as 'Name: definition'
+        (just the name when it has no definition), in file order. Start here to
+        learn the vocabulary; use search when you only know a word or synonym,
+        and describe_concept for one concept's full detail. Read-only."""
         onto = load(path)
         if not onto.concepts:
             return "The ontology has no concepts yet."
         return "\n".join(c.name + (f": {c.definition()}" if c.definition() else "") for c in onto.concepts.values())
 
-    @server.tool()
-    def describe_concept(name: str) -> str:
-        """Show a concept's lines (properties, relations, labels, definition), the
-        properties it inherits, and which concepts point to it."""
+    @server.tool(title="Describe a concept", annotations=READS_FILE)
+    def describe_concept(name: ConceptName) -> str:
+        """Show one concept in full: its lines as written in the file (properties
+        with types and rules, relations, labels, definition, synonyms, mappings),
+        then the properties it inherits through is_a (all levels), then the
+        relations in other concepts that point to it. Call it before writing data
+        for that concept. If no concept has that name, the reply says so and
+        suggests up to 3 close matches. Read-only."""
         onto = load(path)
         concept = onto.find(name)
         if concept is None:
@@ -92,29 +151,46 @@ def build_server(path: Path, allow_proposals: bool = False) -> MCPServer:
             return f"No concept named '{name}'." + (" Closest: " + "; ".join(near) if near else "")
         return describe(onto, concept)
 
-    @server.tool()
-    def search(query: str) -> str:
-        """Find concepts by name, label, synonym, definition or property."""
+    @server.tool(title="Search concepts", annotations=READS_FILE)
+    def search(query: SearchQuery) -> str:
+        """Find concepts by keyword when you do not know the exact name. Each word
+        of the query is matched, ignoring case, as a substring of a concept's name,
+        labels and synonyms, definition and notes, and property names and
+        descriptions; a concept matches if any word does. Matches on the name
+        count most, then labels and synonyms, then the rest. Returns up to 10
+        concepts, best first, one per line as 'Name: definition (matched: text)',
+        or a line saying nothing matched. Keyword matching only, not semantic.
+        Read-only."""
         hits = search_text(load(path), query)
         return "\n".join(hits) if hits else f"Nothing matches '{query}'."
 
-    @server.tool()
-    def validate_record(concept: str, record: dict[str, Any]) -> dict[str, Any]:
-        """Check a JSON object against a concept: unknown fields, missing required
-        fields, wrong types and enum values. Use it on structured output before acting on it."""
+    @server.tool(title="Validate a record", annotations=READS_FILE)
+    def validate_record(concept: ConceptName, record: JsonRecord) -> dict[str, Any]:
+        """Check a JSON object against a concept before acting on it: unknown
+        fields, missing required fields, wrong types, enum values, rules (min,
+        max, length, pattern, format) and nested objects. Returns
+        {"ok": true/false, "issues": [...]} with one plain-language issue per
+        problem; an unknown concept is reported as an issue. Lines still tagged
+        [proposed] do not count. Read-only."""
         issues = _validate(load(path), concept, record)
         return {"ok": not issues, "issues": issues}
 
-    @server.tool()
+    @server.tool(title="Check drift from the sources", annotations=READS_SOURCES)
     def drift() -> str:
-        """Compare the file with its sources now and report what changed, without writing."""
+        """Re-read the file's sources now (schema files, or live databases
+        read-only) and report how they differ from the file: concepts and
+        properties added, removed or changed, or '0 change(s)' when they agree.
+        Nothing is written. Applying the changes is deliberately left to a
+        person, who runs `plainonto refresh` and reviews the result, so an agent
+        never rewrites the file. Use it to tell whether the ontology still
+        matches the system before relying on it."""
         _, _, report = compare(path)
         return report.render()
 
     if allow_proposals:
 
-        @server.tool()
-        def propose(concept: str, line: str, reason: str = "agent") -> str:
+        @server.tool(title="Propose a line", annotations=WRITES_PROPOSAL)
+        def propose(concept: ProposalTarget, line: ProposalLine, reason: ProposalReason = "agent") -> str:
             """Propose one line for a concept, for example 'synonym "Loan"' or
             'has isbn : text unique'. Use 'Concept.property' as the concept to
             propose a line under a property, such as 'pattern "^[0-9]{13}$"'.

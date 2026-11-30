@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 (30 November 2026)
+
+- MCP tools describe themselves fully for agents and directories: every parameter has a description, every tool a title and read-only or write hints, and the descriptions say how search matches and ranks (up to 10 results), what describe_concept returns for an unknown name, what validate_record reports, and that drift never writes (a person applies changes with `plainonto refresh`)
+- A test keeps every tool and parameter documented
+- No change to what the tools do
+
 ## 0.2.1 (27 November 2026)
 
 - Listed in the official MCP Registry as `io.github.cfuracao-academic/plainontology` (`server.json`; the README carries the registry's ownership line). Each release now publishes the registry entry after PyPI

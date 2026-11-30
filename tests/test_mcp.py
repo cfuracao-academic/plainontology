@@ -26,6 +26,17 @@ def test_read_tools(examples):
     assert "0 change(s) from the sources" in _call(server, "drift")
 
 
+def test_tools_are_documented_for_agents(examples):
+    """Directories such as Glama grade tool definitions: every tool has a title and
+    read-only/write hints, and every parameter a description."""
+    tools = asyncio.run(build_server(examples / "library.onto", allow_proposals=True).list_tools())
+    for tool in tools:
+        assert tool.title and tool.annotations is not None, tool.name
+        assert tool.annotations.read_only_hint is (tool.name != "propose"), tool.name
+        for name, schema in tool.input_schema.get("properties", {}).items():
+            assert schema.get("description"), f"{tool.name}.{name}"
+
+
 def test_validate_record_tool(examples):
     server = build_server(examples / "library.onto")
     ok = _call(server, "validate_record", {"concept": "ReserveBook", "record": {"book_id": 1, "member": "C-1"}})
