@@ -45,8 +45,8 @@ lines = [
     ("  has isbn : text unique ", "[auto]"),
     ("    length ..13 ", "[auto]"),
     ("  author -> Author required ", "[auto]"),
-    ("  synonym \"Title\"", ""),
-    ("  label \"Livre\"@fr", ""),
+    ('  synonym "Title"', ""),
+    ('  label "Livre"@fr', ""),
     ("  same_as schema:Book", ""),
 ]
 y = y0 + 22
