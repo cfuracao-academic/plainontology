@@ -64,6 +64,9 @@ plainonto export library.onto --to linkml -o library.yaml
 plainonto mcp library.onto                                    # serve it to AI agents
 ```
 
+!!! note "Exports go one way"
+    Edits made in an exported LinkML, OWL or SHACL file do not flow back into `library.onto`, and there is no import from them. Pick one source of truth: keep editing the `.onto` file and export again after each change (a CI step can do this), or hand over to the exported file and keep working there.
+
 ## 5. Keep it honest
 
 Commit `library.onto` next to your code and add the [GitHub Action or pre-commit hook](ci.md): a pull request that changes the schema without refreshing the file fails the check.

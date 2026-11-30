@@ -210,6 +210,8 @@ The file is re-read on every call, so edits show up at once. Agents can never ch
 
 PlainOntology does not replace these. It exports to LinkML and OWL so you can move to them when you need more.
 
+**The exports go one way.** Edits made in an exported LinkML, OWL or SHACL file do not flow back into the `.onto` file, and there is no import from them. Choose one source of truth: keep editing the `.onto` file and export again after each change, or hand over to the exported file and keep working there.
+
 ## Format
 
 The full grammar and refresh rules are in [SPEC.md](SPEC.md). In short:
